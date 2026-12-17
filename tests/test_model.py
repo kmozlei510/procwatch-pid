@@ -59,6 +59,14 @@ class DecisionTests(unittest.TestCase):
         self.assertFalse(decision.should_restart)
         self.assertEqual(decision.reason, 'cooldown active')
 
+    def test_budget_blocks_restart(self):
+        observation = PidObservation('app.pid', 9, True, False, 'process not found', 10.0)
+        policy = RestartPolicy(('run/app',), cooldown_seconds=0.0, max_restarts=1)
+        state = WatchState(restarts=1, last_restart_at=20.0)
+        decision = restart_decision(observation, policy, state, clock=lambda: 25.0)
+        self.assertFalse(decision.should_restart)
+        self.assertEqual(decision.reason, 'restart budget exhausted')
+
     def test_parse_command_splits_single_string(self):
         self.assertEqual(parse_command(['run/app --verbose']), ('run/app', '--verbose'))
 
